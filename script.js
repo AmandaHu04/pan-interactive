@@ -67,7 +67,11 @@ const CONFIG = {
     playbillQuote: "“I'm a storyteller, and what I am presenting is art.”",
     playbillBy: "Pan",
     playbillNote: "You saw one version. Three others are waiting.",
+    playbillNoteTwo: "You saw two versions. Two others are waiting.",
+    playbillNoteThree: "You saw three versions. One other is waiting.",
+    playbillNoteFour: "You saw all four versions.",
     yourPath: "Your path",
+    seen: "Seen",
     unseen: "Unseen",
     restart: "Try another path",
     linear: "Watch the linear version",
@@ -371,35 +375,66 @@ function act3Screen() {
     "</div>"
   );
   setCorners({ back: act2Screen, about: true, path: true });
-  $("goEnding").addEventListener("click", () => playClip("ending", playbillScreen));
+  $("goEnding").addEventListener("click", () => playClip("ending", completePlaybillPath));
+}
+
+const playbillPaths = [
+  { key: "backstage/hear", place: T.backstage, mode: T.hear },
+  { key: "backstage/watch", place: T.backstage, mode: T.watch },
+  { key: "onstage/hear", place: T.onstage, mode: T.hear },
+  { key: "onstage/watch", place: T.onstage, mode: T.watch }
+];
+const completedPaths = new Set();
+const historyPrefix = "pan-interactive:seen:";
+
+function currentPathKey() {
+  return state.placeKey + "/" + state.modeKey;
+}
+
+function completePlaybillPath() {
+  const key = currentPathKey();
+  completedPaths.add(key);
+  try {
+    // Each path has its own entry so that two tabs can save different paths.
+    localStorage.setItem(historyPrefix + key, "1");
+  } catch {
+    // The current session still retains its history when storage is blocked.
+  }
+  playbillScreen();
 }
 
 function playbillScreen() {
   stopClip();
   state.stage = "playbill";
   mirror.classList.remove("playing");
-  const all = [
-    ["backstage", "hear", T.backstage, T.hear],
-    ["backstage", "watch", T.backstage, T.watch],
-    ["onstage", "hear", T.onstage, T.hear],
-    ["onstage", "watch", T.onstage, T.watch]
-  ];
-  const rows = all.map((p) => {
-    const on = p[0] === state.placeKey && p[1] === state.modeKey;
-    return '<li class="' + (on ? "on" : "") + '"><span>' + esc(p[2]) + " / " + esc(p[3]) +
-      '</span><span class="st">' + esc(on ? T.yourPath : T.unseen) + "</span></li>";
+  const activePath = currentPathKey();
+  let watched = 0;
+  const rows = playbillPaths.map(({ key, place, mode }) => {
+    const current = key === activePath;
+    let seen = completedPaths.has(key);
+    try {
+      seen ||= localStorage.getItem(historyPrefix + key) === "1";
+    } catch {
+      // Use the in-memory history.
+    }
+    if (seen) watched++;
+    const appearance = current ? "on" : seen ? "seen" : "";
+    const status = current ? T.yourPath : seen ? T.seen : T.unseen;
+    return '<li class="' + appearance + '"><span>' + esc(place) + " / " + esc(mode) +
+      '</span><span class="st">' + esc(status) + "</span></li>";
   }).join("");
+  const progress = [T.playbillNote, T.playbillNoteTwo, T.playbillNoteThree, T.playbillNoteFour];
+  const progressNote = progress[Math.max(watched, 1) - 1];
   const linear = CONFIG.linearVersionUrl
     ? '<a class="quiet-link" href="' + esc(CONFIG.linearVersionUrl) + '" target="_blank" rel="noopener">' + esc(T.linear) + "</a>"
     : "";
   setPanel(
-    '<div class="playbill">' +
-      '<div class="pb-intro"><h2 class="pb-head">' + esc(T.playbillLabel) + "</h2>" +
-      '<blockquote class="pb-quote">' + esc(T.playbillQuote) + "</blockquote></div>" +
+    '<section class="playbill" aria-label="' + esc(T.playbillLabel) + '">' +
+      '<div class="pb-intro"><blockquote class="pb-quote">' + esc(T.playbillQuote) + "</blockquote></div>" +
       '<ul class="pb-list">' + rows + "</ul>" +
-    "</div>" +
+    "</section>" +
     '<div class="after-bill">' +
-      '<p class="note">' + esc(T.playbillNote) + "</p>" +
+      '<p class="note">' + esc(progressNote) + "</p>" +
       '<button class="plaque" type="button" id="restartBtn">' + esc(T.restart) + "</button>" +
       linear +
     "</div>"
