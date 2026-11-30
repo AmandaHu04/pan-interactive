@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A Story about Pan</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="room">
+    <div class="mirror" id="mirror">
+      <div class="glass" id="glass">
+        <div class="screen" id="screen">
+
+          <div class="player-layer" id="playerLayer">
+            <div id="ytPlayer"></div>
+          </div>
+
+          <div class="placeholder-layer" id="placeholderLayer">
+            <div class="ph-card">
+              <div class="ph-image" aria-hidden="true"></div>
+              <h2 id="phLabel" tabindex="-1"></h2>
+              <p class="ph-note" id="phNote"></p>
+              <div class="ph-bar" aria-hidden="true"><div class="ph-fill" id="phFill"></div></div>
+            </div>
+          </div>
+
+          <div class="panel" id="panel" tabindex="-1"></div>
+
+          <div class="curtain curtain-left" aria-hidden="true"></div>
+          <div class="curtain curtain-right" aria-hidden="true"></div>
+
+          <button class="corner label" id="backBtn" type="button"></button>
+          <div class="corner label" id="pathTracker"></div>
+          <button class="corner label" id="skipBtn" type="button"></button>
+          <button class="corner label" id="aboutBtn" type="button"></button>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
