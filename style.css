@@ -63,7 +63,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   font-size: calc(.875rem * 2.5);
 }
 
-.label, .word, .pb-head, .tk-word {
+.label, .word, .tk-word {
   font-size: .875rem;
   font-weight: 600;
   letter-spacing: .07em;
@@ -218,7 +218,7 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
   gap: .45rem clamp(1.1rem, 3vw, 2.5rem);
   padding: calc(1px + clamp(1.1rem, 2.75vh, 1.65rem)) 0 clamp(.9rem, 2.2vh, 1.45rem);
 }
-.word, .pb-head {
+.word {
   margin: 0;
   color: var(--light);
   font: 650 .95rem/1.2 var(--interface);
@@ -461,7 +461,13 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
   min-height: 100svh;
   padding: 4.25rem var(--gutter) clamp(1.2rem, 3.1vh, 2rem);
 }
-.screen[data-view="playbill"] .panel { grid-template-rows: minmax(0, 1fr) auto; }
+.screen[data-view="playbill"] .panel {
+  --playbill-radius: 1.125rem;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.playbill :is(.pb-intro, .pb-list li), .after-bill .plaque {
+  border-radius: var(--playbill-radius);
+}
 .playbill {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -481,7 +487,6 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
     linear-gradient(132deg, #222939 2%, transparent 75%),
     radial-gradient(ellipse at 82% 8%, #775e69, #292630 50%, #171921 92%);
 }
-.pb-head { margin: 0 0 clamp(1.5rem, 4vh, 3rem); }
 .pb-quote {
   margin: 0 0 1.25rem;
   max-width: 16ch;
@@ -493,6 +498,7 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
   display: grid;
   align-content: stretch;
   grid-auto-rows: 1fr;
+  gap: .5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -509,6 +515,8 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
 }
 .pb-list li:last-child { padding-bottom: calc(1rem + 1px); }
 .pb-list .on { color: #241a19; background: var(--light); }
+.pb-list .seen { color: #ebe2d4; background: #292523; }
+.pb-list .seen .st { color: #d9ba89; }
 
 @media (hover: hover) and (pointer: fine) {
   .pb-list > li {
@@ -518,6 +526,7 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
     background-color: #0d0e11;
     color: #aea8b2;
   }
+  .pb-list:has(> li:hover) > .seen:not(:hover) { background-color: #211e1c; }
   .pb-list:has(> li:hover) > .on:not(:hover) { background-color: #ddbf8d; }
   .pb-list > li:hover:not(.on) {
     background-color: #292932;
@@ -541,20 +550,31 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
 .after-bill .note {
   margin: 0 auto 0 0;
   color: #ddd6d1;
-  font-size: 1.7em;
+  font: 400 clamp(1.15rem, 2.15vw, 1.95rem)/1.35 var(--serif);
 }
 .after-bill .plaque {
-  min-height: calc(3.35rem * 1.45);
+  min-height: 3.85rem;
   max-width: 100%;
-  padding: .9rem clamp(1.1rem, 2.5vw, 2.35rem);
+  padding: .9rem clamp(1.45rem, 3.4vw, 3.05rem);
   border-color: var(--light);
   background: var(--light);
   color: #191515;
-  font-size: 1.7rem;
+  font: 750 1.15rem/1.2 var(--interface);
+  letter-spacing: .035em;
+  transition: background-color .28s var(--ease), border-color .28s var(--ease), translate .28s var(--ease);
 }
-.after-bill .plaque:is(:hover, :focus-visible, :active) {
+.after-bill .plaque:is(:focus-visible, :active) {
   border-color: var(--white);
   background: var(--white);
+}
+@media (hover: hover) and (pointer: fine) {
+  .after-bill .plaque:hover {
+    border-color: var(--white);
+    background: var(--white);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .after-bill .plaque:hover:not(:active) { translate: 0 -2px; }
 }
 .quiet-link { text-underline-offset: .2em; }
 .screen[data-view="about"] .panel {
