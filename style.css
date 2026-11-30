@@ -502,14 +502,34 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: .75rem;
-  padding: 1rem clamp(.75rem, 2vw, 1.8rem);
-  border-top: 1px solid #48474b;
+  padding: calc(1rem + 1px) clamp(.75rem, 2vw, 1.8rem) 1rem;
   color: #e1dce0;
   font: 650 clamp(1.1rem, 1.9vw, 2rem)/1.15 var(--interface);
   letter-spacing: -.025em;
 }
-.pb-list li:last-child { border-bottom: 1px solid #48474b; }
+.pb-list li:last-child { padding-bottom: calc(1rem + 1px); }
 .pb-list .on { color: #241a19; background: var(--light); }
+
+@media (hover: hover) and (pointer: fine) {
+  .pb-list > li {
+    transition: background-color .32s var(--ease), color .32s var(--ease);
+  }
+  .pb-list:has(> li:hover) > li:not(:hover):not(.on) {
+    background-color: #0d0e11;
+    color: #aea8b2;
+  }
+  .pb-list:has(> li:hover) > .on:not(:hover) { background-color: #ddbf8d; }
+  .pb-list > li:hover:not(.on) {
+    background-color: #292932;
+    color: var(--white);
+  }
+  .pb-list > .on:hover { background-color: #ffe3b5; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pb-list > li > span:first-child { transition: translate .32s var(--ease); }
+  .pb-list > li:hover > span:first-child { translate: 4px 0; }
+}
 .st { font: 650 .9rem/1.2 var(--interface); letter-spacing: 0; }
 .after-bill {
   display: flex;
