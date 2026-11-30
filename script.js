@@ -12,10 +12,10 @@ const CONFIG = {
     intro:     { youtube: "4tYs_eJoZtI", label: "Intro" },
     backstage: { youtube: "", label: "Backstage opening" },
     onstage:   { youtube: "", label: "Onstage opening" },
-    A1:        { youtube: "", label: "A1 Backstage, Hear Pan" },
-    A2:        { youtube: "", label: "A2 Backstage, Watch Pan" },
-    B1:        { youtube: "", label: "B1 Onstage, Hear Pan" },
-    B2:        { youtube: "", label: "B2 Onstage, Watch Pan" },
+    A1:        { youtube: "", label: "Backstage, Hear Pan" },
+    A2:        { youtube: "", label: "Backstage, Watch Pan" },
+    B1:        { youtube: "", label: "Onstage, Hear Pan" },
+    B2:        { youtube: "", label: "Onstage, Watch Pan" },
     ending:    { youtube: "5xZnbJQIA7I", label: "Shared ending" }
   },
 
@@ -45,7 +45,7 @@ const CONFIG = {
     credit: "",
 
     act1Label: "Act I",
-    act1Question: "What do you want to see?",
+    act1Question: "Where do you want to begin?",
     backstage: "Backstage",
     backstageSub: "Before the show",
     onstage: "Onstage",
@@ -59,18 +59,20 @@ const CONFIG = {
     watchSub: "You watch the room",
 
     act3Label: "Act III",
-    act3Question: "One last scene",
+    act3Question: "How do you want to see it?",
+    goOnstage: "Go Onstage",
+    goBackstage: "Go Backstage",
+    lastScene: "One last scene",
+    placeholderNote: "Video coming soon.",
     endingCard: "The ending",
     endingSub: "Every path leads here",
 
     playbillLabel: "Tonight's playbill",
     playbillQuote: "“I'm a storyteller, and what I am presenting is art.”",
     playbillBy: "Pan",
-    playbillNote: "You saw one version. Three others are waiting.",
-    playbillNoteTwo: "You saw two versions. Two others are waiting.",
-    playbillNoteThree: "You saw three versions. One other is waiting.",
-    playbillNoteFour: "You saw all four versions.",
-    yourPath: "Your path",
+    playbillProgress: "{count} of {total} paths explored",
+    first: "First",
+    second: "Second",
     seen: "Seen",
     unseen: "Unseen",
     restart: "Try another path",
@@ -310,7 +312,8 @@ function stillHTML(id, name, sub, imageKey, playPrompt) {
 }
 
 function actHead(label, question) {
-  return '<header class="act-head"><p class="word">' + esc(label) + '</p><h2 class="question">' +
+  const act = label ? '<p class="word">' + esc(label) + '</p>' : "";
+  return '<header class="act-head">' + act + '<h2 class="question">' +
     esc(question) + '</h2></header>';
 }
 
@@ -330,76 +333,139 @@ function act1Screen() {
   $("goOnstage").addEventListener("click", () => choosePlace("onstage"));
 }
 
+const places = {
+  backstage: { name: T.backstage, sub: T.backstageSub, cue: T.goBackstage, hear: "A1", watch: "A2" },
+  onstage: { name: T.onstage, sub: T.onstageSub, cue: T.goOnstage, hear: "B1", watch: "B2" }
+};
+const modes = {
+  hear: { name: T.hear, sub: T.hearSub },
+  watch: { name: T.watch, sub: T.watchSub }
+};
+
 function choosePlace(key) {
-  state.place = key === "backstage" ? T.backstage : T.onstage;
-  state.placeKey = key;
-  state.mode = "";
-  if (CONFIG.useOpeningClips) playClip(key, act2Screen);
-  else act2Screen();
+  const other = key === "backstage" ? "onstage" : "backstage";
+  state.sections = [{ placeKey: key }, { placeKey: other }];
+  openSection(0);
 }
 
-function act2Screen() {
+function selectSection(index) {
+  state.sectionIndex = index;
+  const section = state.sections[index];
+  state.place = places[section.placeKey].name;
+  state.mode = section.modeKey ? modes[section.modeKey].name : "";
+  return section;
+}
+
+function openSection(index) {
+  const { placeKey } = selectSection(index);
+  const next = () => modeScreen(index);
+  if (CONFIG.useOpeningClips) playClip(placeKey, next);
+  else next();
+}
+
+function modeScreen(index) {
   stopClip();
-  state.stage = "act2";
-  state.mode = "";
+  const { placeKey } = selectSection(index);
+  const place = places[placeKey];
+  state.stage = index === 0 ? "act2" : "act3";
   mirror.classList.remove("playing");
-  const isBack = state.placeKey === "backstage";
   setPanel(
-    actHead(T.act2Label, T.act2Question) +
+    (index === 0 ? actHead(T.act2Label, T.act2Question) : actHead(T.act3Label, T.act3Question)) +
     '<div class="stills">' +
-      stillHTML("goHear", T.hear, T.hearSub, isBack ? "A1" : "B1") +
-      stillHTML("goWatch", T.watch, T.watchSub, isBack ? "A2" : "B2") +
+      stillHTML("goHear", T.hear, T.hearSub, place.hear) +
+      stillHTML("goWatch", T.watch, T.watchSub, place.watch) +
     "</div>"
   );
-  setCorners({ back: act1Screen, about: true, path: true });
+  setCorners({ back: index === 0 ? act1Screen : transitionScreen, about: true, path: true });
   $("goHear").addEventListener("click", () => chooseMode("hear"));
   $("goWatch").addEventListener("click", () => chooseMode("watch"));
 }
 
-function chooseMode(mode) {
-  state.mode = mode === "hear" ? T.hear : T.watch;
-  state.modeKey = mode;
-  const isBack = state.placeKey === "backstage";
-  const clip = isBack ? (mode === "hear" ? "A1" : "A2") : (mode === "hear" ? "B1" : "B2");
-  playClip(clip, act3Screen);
+function chooseMode(modeKey) {
+  const index = state.sectionIndex;
+  const section = state.sections[index];
+  section.modeKey = modeKey;
+  state.mode = modes[modeKey].name;
+  if (index === 0) delete state.sections[1].modeKey;
+  playClip(places[section.placeKey][modeKey], () => {
+    remember(sceneHistoryPrefix + sceneKey(section));
+    if (index === 0) transitionScreen();
+    else endingScreen();
+  });
 }
 
-function act3Screen() {
+function transitionScreen() {
   stopClip();
-  state.stage = "act3";
+  selectSection(0);
+  state.stage = "transition";
+  mirror.classList.remove("playing");
+  const nextKey = state.sections[1].placeKey;
+  const nextPlace = places[nextKey];
+  setPanel(
+    '<div class="stills single">' +
+      stillHTML("goNextSection", nextPlace.name, nextPlace.sub, nextKey, nextPlace.cue) +
+    "</div>"
+  );
+  setCorners({ back: () => modeScreen(0), about: true, path: true });
+  $("goNextSection").addEventListener("click", () => openSection(1));
+}
+
+function endingScreen() {
+  stopClip();
+  selectSection(1);
+  state.stage = "ending";
   mirror.classList.remove("playing");
   setPanel(
-    actHead(T.act3Label, T.act3Question) +
+    actHead("", T.lastScene) +
     '<div class="stills single">' +
       stillHTML("goEnding", T.endingCard, T.endingSub, "ending", T.playEnding) +
     "</div>"
   );
-  setCorners({ back: act2Screen, about: true, path: true });
-  $("goEnding").addEventListener("click", () => playClip("ending", completePlaybillPath));
+  setCorners({ back: () => modeScreen(1), about: true, path: true });
+  $("goEnding").addEventListener("click", () => playClip("ending", completeRoute));
 }
 
-const playbillPaths = [
-  { key: "backstage/hear", place: T.backstage, mode: T.hear },
-  { key: "backstage/watch", place: T.backstage, mode: T.watch },
-  { key: "onstage/hear", place: T.onstage, mode: T.hear },
-  { key: "onstage/watch", place: T.onstage, mode: T.watch }
-];
-const completedPaths = new Set();
-const historyPrefix = "pan-interactive:seen:";
+/* Keep the previous scene keys so existing Seen marks carry over. */
+const sceneHistoryPrefix = "pan-interactive:seen:";
+const routeHistoryPrefix = "pan-interactive:route:";
+const sessionHistory = new Set();
 
-function currentPathKey() {
-  return state.placeKey + "/" + state.modeKey;
+function sceneKey({ placeKey, modeKey }) {
+  return placeKey + "/" + modeKey;
 }
 
-function completePlaybillPath() {
-  const key = currentPathKey();
-  completedPaths.add(key);
+function remember(key) {
+  sessionHistory.add(key);
   try {
-    // Each path has its own entry so that two tabs can save different paths.
-    localStorage.setItem(historyPrefix + key, "1");
+    localStorage.setItem(key, "1");
   } catch {
-    // The current session still retains its history when storage is blocked.
+    // Keep progress in this session when browser storage is unavailable.
   }
+}
+
+function remembered(key) {
+  if (sessionHistory.has(key)) return true;
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function routeKey(first, second) {
+  return routeHistoryPrefix + first + ">" + second;
+}
+
+const modeKeys = Object.keys(modes);
+const routeKeys = modeKeys.flatMap((backMode) => modeKeys.flatMap((onMode) => {
+  const back = sceneKey({ placeKey: "backstage", modeKey: backMode });
+  const on = sceneKey({ placeKey: "onstage", modeKey: onMode });
+  return [routeKey(back, on), routeKey(on, back)];
+}));
+
+function completeRoute() {
+  const [first, second] = state.sections.map(sceneKey);
+  remember(routeKey(first, second));
   playbillScreen();
 }
 
@@ -407,24 +473,18 @@ function playbillScreen() {
   stopClip();
   state.stage = "playbill";
   mirror.classList.remove("playing");
-  const activePath = currentPathKey();
-  let watched = 0;
-  const rows = playbillPaths.map(({ key, place, mode }) => {
-    const current = key === activePath;
-    let seen = completedPaths.has(key);
-    try {
-      seen ||= localStorage.getItem(historyPrefix + key) === "1";
-    } catch {
-      // Use the in-memory history.
-    }
-    if (seen) watched++;
-    const appearance = current ? "on" : seen ? "seen" : "";
-    const status = current ? T.yourPath : seen ? T.seen : T.unseen;
-    return '<li class="' + appearance + '"><span>' + esc(place) + " / " + esc(mode) +
+  const [first, second] = state.sections.map(sceneKey);
+  const rows = Object.entries(places).flatMap(([placeKey, place]) => modeKeys.map((modeKey) => {
+    const key = sceneKey({ placeKey, modeKey });
+    const seen = remembered(sceneHistoryPrefix + key);
+    const position = key === first ? "first" : key === second ? "second" : "";
+    const appearance = position ? "on " + position : seen ? "seen" : "";
+    const status = position ? T[position] : seen ? T.seen : T.unseen;
+    return '<li class="' + appearance + '"><span>' + esc(place.name) + " / " + esc(modes[modeKey].name) +
       '</span><span class="st">' + esc(status) + "</span></li>";
-  }).join("");
-  const progress = [T.playbillNote, T.playbillNoteTwo, T.playbillNoteThree, T.playbillNoteFour];
-  const progressNote = progress[Math.max(watched, 1) - 1];
+  })).join("");
+  const progressNote = T.playbillProgress.replace("{count}", routeKeys.filter(remembered).length)
+    .replace("{total}", routeKeys.length);
   const linear = CONFIG.linearVersionUrl
     ? '<a class="quiet-link" href="' + esc(CONFIG.linearVersionUrl) + '" target="_blank" rel="noopener">' + esc(T.linear) + "</a>"
     : "";
@@ -439,7 +499,7 @@ function playbillScreen() {
       linear +
     "</div>"
   );
-  setCorners({ back: act3Screen, about: true, path: true });
+  setCorners({ back: endingScreen, about: true, path: true });
   $("restartBtn").addEventListener("click", act1Screen);
 }
 
@@ -459,8 +519,10 @@ function aboutScreen() {
 function returnFromAbout() {
   const s = beforeAbout ? beforeAbout.stage : "act1";
   if (s === "title") titleScreen();
-  else if (s === "act2") act2Screen();
-  else if (s === "act3") act3Screen();
+  else if (s === "act2") modeScreen(0);
+  else if (s === "transition") transitionScreen();
+  else if (s === "act3") modeScreen(1);
+  else if (s === "ending") endingScreen();
   else if (s === "playbill") playbillScreen();
   else act1Screen();
   aboutBtn.focus({ preventScroll: true });
@@ -504,7 +566,7 @@ function stopClip() {
 
 function playPlaceholder(label) {
   $("phLabel").textContent = label;
-  $("phNote").textContent = "Placeholder clip. Paste a YouTube ID in script.js to replace it.";
+  $("phNote").textContent = T.placeholderNote;
   const fill = $("phFill");
   fill.style.width = "0%";
   show(phLayer, true);
