@@ -9,14 +9,14 @@
    ========================================================= */
 const CONFIG = {
   clips: {
-    intro:     { youtube: "", label: "Intro" },
+    intro:     { youtube: "4tYs_eJoZtI", label: "Intro" },
     backstage: { youtube: "", label: "Backstage opening" },
     onstage:   { youtube: "", label: "Onstage opening" },
     A1:        { youtube: "", label: "A1 Backstage, Hear Pan" },
     A2:        { youtube: "", label: "A2 Backstage, Watch Pan" },
     B1:        { youtube: "", label: "B1 Onstage, Hear Pan" },
     B2:        { youtube: "", label: "B2 Onstage, Watch Pan" },
-    ending:    { youtube: "", label: "Shared ending" }
+    ending:    { youtube: "5xZnbJQIA7I", label: "Shared ending" }
   },
 
   useOpeningClips: true,
