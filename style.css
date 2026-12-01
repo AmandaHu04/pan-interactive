@@ -48,7 +48,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .title-name {
   display: block;
   margin-left: -.075em;
-  font: 400 clamp(2.4rem, min(15vw, 42vh), 15rem)/.79 var(--serif);
+  font: 400 clamp(9rem, min(25vw, 51vh), 25rem)/.79 var(--serif);
   letter-spacing: -.097em;
 }
 .title-footer {
@@ -140,6 +140,7 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
 .tk-word { display: block; color: var(--accent); }
 
 @media (max-width: 620px) {
+  .title-name { font-size: clamp(8.5rem, 34vw, 12.5rem); }
   .curtain-left { width: 72%; }
   .curtain-right { width: 28%; }
   #aboutBtn { bottom: .9rem; }
@@ -273,6 +274,49 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
   animation: open-frame .56s cubic-bezier(.2, .75, .24, 1) both;
 }
 .still:nth-child(2) .frame-art { animation-delay: .045s; }
+.frame:not(.empty) .frame-art { inset: 0; transform: none; }
+.frame-art picture { display: block; height: 100%; }
+.frame-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-position, 50% 50%);
+}
+[data-still="backstage"] { --photo-position: 78% 50%; }
+[data-still="onstage"] { --photo-position: 45% 50%; }
+[data-still="A1"] { --photo-position: 78% 50%; }
+[data-still="A2"] { --photo-position: 52% 49%; }
+[data-still="B1"] { --photo-position: 61% 49%; }
+[data-still="B2"] { --photo-position: 51% 52%; }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .still:not([data-still="ending"]) .frame-photo {
+    transform: translate3d(calc(var(--x, 0px) * .13), calc(var(--y, 0px) * .13), 0)
+      scale(calc(1.025 + .025 * var(--reveal, 0)));
+  }
+  .frame:not(.empty) .frame-art::before,
+  .frame:not(.empty) .frame-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  .frame:not(.empty) .frame-art::before {
+    background:
+      linear-gradient(var(--edge-angle, 17deg), transparent 23%, var(--edge) 47%, transparent 72%),
+      radial-gradient(ellipse at var(--beam, 64% 25%), var(--hot), transparent 62%);
+    mask-image: radial-gradient(ellipse 69% 63% at var(--spot-x, 50%) var(--spot-y, 50%), #000, transparent 82%);
+    opacity: calc(.18 * var(--reveal, 0));
+  }
+  .frame:not(.empty) .frame-art::after {
+    background: radial-gradient(ellipse 43% 45% at var(--spot-x, 50%) var(--spot-y, 50%),
+      var(--hot), color-mix(in srgb, var(--edge) 55%, transparent) 33%, transparent 78%);
+    opacity: calc(.26 * var(--reveal, 0));
+  }
+}
 .frame.empty .frame-art, .ph-image {
   background:
     linear-gradient(111deg, transparent 0 32%, #0a0c1455 47%, transparent 58%),
@@ -644,6 +688,26 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
   .still { min-height: clamp(13.5rem, 31svh, 21rem); }
   .single .still { min-height: clamp(22rem, 60svh, 35rem); }
   .single .cap { bottom: 6.4rem; }
+  [data-still="B1"] .frame-photo { position: absolute; inset: auto 0 0; height: 118%; }
+  [data-still="ending"] .frame-art {
+    background: radial-gradient(ellipse at 44% 45%, #2b1925, #15121b 77%);
+  }
+  [data-still="ending"] picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  [data-still="ending"] .frame-photo {
+    flex: none;
+    width: auto;
+    height: auto;
+    max-width: 113%;
+    max-height: 100%;
+    transform: translateY(-6%);
+    mask-image: linear-gradient(transparent, #000 12% 86%, transparent),
+      linear-gradient(90deg, transparent, #000 8% 92%, transparent);
+    mask-composite: intersect;
+  }
   .play { left: 1.15rem; right: auto; }
   .screen[data-view="playback"] {
     --projection-top: var(--mobile-header);
