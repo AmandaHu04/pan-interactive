@@ -390,7 +390,15 @@ function chooseMode(modeKey) {
   const section = state.sections[index];
   section.modeKey = modeKey;
   state.mode = modes[modeKey].name;
-  if (index === 0) delete state.sections[1].modeKey;
+  if (index === 0) {
+    delete state.sections[1].modeKey;
+  } else if (index === 1) {
+    const [first, second] = state.sections;
+    if (first && second) {
+      const key = routeKey(sceneKey(first), sceneKey(second));
+      if (routeKeys.includes(key) && !remembered(key)) remember(key);
+    }
+  }
   playClip(places[section.placeKey][modeKey], () => {
     remember(sceneHistoryPrefix + sceneKey(section));
     if (index === 0) transitionScreen();
@@ -426,12 +434,12 @@ function endingScreen() {
     "</div>"
   );
   setCorners({ back: () => modeScreen(1), about: true, path: true });
-  $("goEnding").addEventListener("click", () => playClip("ending", completeRoute));
+  $("goEnding").addEventListener("click", () => playClip("ending", playbillScreen));
 }
 
-/* Keep the previous scene keys so existing Seen marks carry over. */
-const sceneHistoryPrefix = "pan-interactive:seen:";
-const routeHistoryPrefix = "pan-interactive:route:";
+/* Keep selection-based progress separate from the previous completion history. */
+const sceneHistoryPrefix = "pan-interactive:selection-v1:seen:";
+const routeHistoryPrefix = "pan-interactive:selection-v1:route:";
 const sessionHistory = new Set();
 
 function sceneKey({ placeKey, modeKey }) {
@@ -466,12 +474,6 @@ const routeKeys = modeKeys.flatMap((backMode) => modeKeys.flatMap((onMode) => {
   const on = sceneKey({ placeKey: "onstage", modeKey: onMode });
   return [routeKey(back, on), routeKey(on, back)];
 }));
-
-function completeRoute() {
-  const [first, second] = state.sections.map(sceneKey);
-  remember(routeKey(first, second));
-  playbillScreen();
-}
 
 function playbillScreen() {
   stopClip();
