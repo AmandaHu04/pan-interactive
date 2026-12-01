@@ -45,19 +45,23 @@ const CONFIG = {
     credit: "",
 
     act1Label: "Act I",
-    act1Question: "What to watch?",
+    act1Question: "Where do you want to begin?",
     backstage: "Backstage",
     backstageSub: "Before the show",
     onstage: "Onstage",
     onstageSub: "Under the lights",
 
     act2Label: "Act II",
-    act2Question: "How to watch?",
-    hear: "Pan tells",
+    act2Question: "How do you want to see it?",
+    hear: "Hear Pan",
     hearSub: "Pan tells you",
-    watch: "We watch",
+    watch: "Watch Pan",
     watchSub: "You watch the room",
 
+    act3Label: "Act III",
+    act3Question: "How do you want to see it?",
+    goOnstage: "Go Onstage",
+    goBackstage: "Go Backstage",
     lastScene: "One last scene",
     placeholderNote: "Video coming soon.",
     endingCard: "The ending",
@@ -67,7 +71,8 @@ const CONFIG = {
     playbillQuote: "“I'm a storyteller, and what I am presenting is art.”",
     playbillBy: "Pan",
     playbillProgress: "{count} of {total} paths explored",
-    yourPath: "Your path",
+    first: "First",
+    second: "Second",
     seen: "Seen",
     unseen: "Unseen",
     restart: "Try another path",
@@ -333,49 +338,85 @@ function act1Screen() {
 }
 
 const places = {
-  backstage: { name: T.backstage, hear: "A1", watch: "A2" },
-  onstage: { name: T.onstage, hear: "B1", watch: "B2" }
+  backstage: { name: T.backstage, sub: T.backstageSub, cue: T.goBackstage, hear: "A1", watch: "A2" },
+  onstage: { name: T.onstage, sub: T.onstageSub, cue: T.goOnstage, hear: "B1", watch: "B2" }
 };
 const modes = {
-  hear: T.hear,
-  watch: T.watch
+  hear: { name: T.hear, sub: T.hearSub },
+  watch: { name: T.watch, sub: T.watchSub }
 };
 
 function choosePlace(key) {
-  state.placeKey = key;
-  state.place = places[key].name;
-  state.mode = "";
-  if (CONFIG.useOpeningClips) playClip(key, modeScreen);
-  else modeScreen();
+  const other = key === "backstage" ? "onstage" : "backstage";
+  state.sections = [{ placeKey: key }, { placeKey: other }];
+  openSection(0);
 }
 
-function modeScreen() {
+function selectSection(index) {
+  state.sectionIndex = index;
+  const section = state.sections[index];
+  state.place = places[section.placeKey].name;
+  state.mode = section.modeKey ? modes[section.modeKey].name : "";
+  return section;
+}
+
+function openSection(index) {
+  const { placeKey } = selectSection(index);
+  const next = () => modeScreen(index);
+  if (CONFIG.useOpeningClips) playClip(placeKey, next);
+  else next();
+}
+
+function modeScreen(index) {
   stopClip();
-  const place = places[state.placeKey];
-  state.stage = "act2";
-  state.mode = "";
-  delete state.modeKey;
+  const { placeKey } = selectSection(index);
+  const place = places[placeKey];
+  state.stage = index === 0 ? "act2" : "act3";
   mirror.classList.remove("playing");
   setPanel(
-    actHead(T.act2Label, T.act2Question) +
+    (index === 0 ? actHead(T.act2Label, T.act2Question) : actHead(T.act3Label, T.act3Question)) +
     '<div class="stills">' +
       stillHTML("goHear", T.hear, T.hearSub, place.hear) +
       stillHTML("goWatch", T.watch, T.watchSub, place.watch) +
     "</div>"
   );
-  setCorners({ back: act1Screen, about: true, path: true });
+  setCorners({ back: index === 0 ? act1Screen : transitionScreen, about: true, path: true });
   $("goHear").addEventListener("click", () => chooseMode("hear"));
   $("goWatch").addEventListener("click", () => chooseMode("watch"));
 }
 
 function chooseMode(modeKey) {
-  state.modeKey = modeKey;
-  state.mode = modes[modeKey];
-  playClip(places[state.placeKey][modeKey], endingScreen);
+  const index = state.sectionIndex;
+  const section = state.sections[index];
+  section.modeKey = modeKey;
+  state.mode = modes[modeKey].name;
+  if (index === 0) delete state.sections[1].modeKey;
+  playClip(places[section.placeKey][modeKey], () => {
+    remember(sceneHistoryPrefix + sceneKey(section));
+    if (index === 0) transitionScreen();
+    else endingScreen();
+  });
+}
+
+function transitionScreen() {
+  stopClip();
+  selectSection(0);
+  state.stage = "transition";
+  mirror.classList.remove("playing");
+  const nextKey = state.sections[1].placeKey;
+  const nextPlace = places[nextKey];
+  setPanel(
+    '<div class="stills single">' +
+      stillHTML("goNextSection", nextPlace.name, nextPlace.sub, nextKey, nextPlace.cue) +
+    "</div>"
+  );
+  setCorners({ back: () => modeScreen(0), about: true, path: true });
+  $("goNextSection").addEventListener("click", () => openSection(1));
 }
 
 function endingScreen() {
   stopClip();
+  selectSection(1);
   state.stage = "ending";
   mirror.classList.remove("playing");
   setPanel(
@@ -384,12 +425,13 @@ function endingScreen() {
       stillHTML("goEnding", T.endingCard, T.endingSub, "ending", T.playEnding) +
     "</div>"
   );
-  setCorners({ back: modeScreen, about: true, path: true });
+  setCorners({ back: () => modeScreen(1), about: true, path: true });
   $("goEnding").addEventListener("click", () => playClip("ending", completeRoute));
 }
 
 /* Keep the previous scene keys so existing Seen marks carry over. */
 const sceneHistoryPrefix = "pan-interactive:seen:";
+const routeHistoryPrefix = "pan-interactive:route:";
 const sessionHistory = new Set();
 
 function sceneKey({ placeKey, modeKey }) {
@@ -414,10 +456,20 @@ function remembered(key) {
   }
 }
 
+function routeKey(first, second) {
+  return routeHistoryPrefix + first + ">" + second;
+}
+
 const modeKeys = Object.keys(modes);
+const routeKeys = modeKeys.flatMap((backMode) => modeKeys.flatMap((onMode) => {
+  const back = sceneKey({ placeKey: "backstage", modeKey: backMode });
+  const on = sceneKey({ placeKey: "onstage", modeKey: onMode });
+  return [routeKey(back, on), routeKey(on, back)];
+}));
 
 function completeRoute() {
-  remember(sceneHistoryPrefix + sceneKey(state));
+  const [first, second] = state.sections.map(sceneKey);
+  remember(routeKey(first, second));
   playbillScreen();
 }
 
@@ -425,19 +477,18 @@ function playbillScreen() {
   stopClip();
   state.stage = "playbill";
   mirror.classList.remove("playing");
-  const current = sceneKey(state);
-  let watched = 0;
+  const [first, second] = state.sections.map(sceneKey);
   const rows = Object.entries(places).flatMap(([placeKey, place]) => modeKeys.map((modeKey) => {
     const key = sceneKey({ placeKey, modeKey });
     const seen = remembered(sceneHistoryPrefix + key);
-    if (seen) watched++;
-    const appearance = key === current ? "on" : seen ? "seen" : "";
-    const status = key === current ? T.yourPath : seen ? T.seen : T.unseen;
-    return '<li class="' + appearance + '"><span>' + esc(place.name) + " / " + esc(modes[modeKey]) +
+    const position = key === first ? "first" : key === second ? "second" : "";
+    const appearance = position ? "on " + position : seen ? "seen" : "";
+    const status = position ? T[position] : seen ? T.seen : T.unseen;
+    return '<li class="' + appearance + '"><span>' + esc(place.name) + " / " + esc(modes[modeKey].name) +
       '</span><span class="st">' + esc(status) + "</span></li>";
   })).join("");
-  const progressNote = T.playbillProgress.replace("{count}", watched)
-    .replace("{total}", Object.keys(places).length * modeKeys.length);
+  const progressNote = T.playbillProgress.replace("{count}", routeKeys.filter(remembered).length)
+    .replace("{total}", routeKeys.length);
   const linear = CONFIG.linearVersionUrl
     ? '<a class="quiet-link" href="' + esc(CONFIG.linearVersionUrl) + '" target="_blank" rel="noopener">' + esc(T.linear) + "</a>"
     : "";
@@ -472,7 +523,9 @@ function aboutScreen() {
 function returnFromAbout() {
   const s = beforeAbout ? beforeAbout.stage : "act1";
   if (s === "title") titleScreen();
-  else if (s === "act2") modeScreen();
+  else if (s === "act2") modeScreen(0);
+  else if (s === "transition") transitionScreen();
+  else if (s === "act3") modeScreen(1);
   else if (s === "ending") endingScreen();
   else if (s === "playbill") playbillScreen();
   else act1Screen();
