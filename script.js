@@ -22,14 +22,15 @@ const CONFIG = {
   useOpeningClips: true,
 
   images: {
-    backstage: "",
-    onstage: "",
-    A1: "",
-    A2: "",
-    B1: "",
-    B2: "",
-    ending: ""
+    backstage: "images/stills/B0.webp",
+    onstage: "images/stills/A0.webp",
+    A1: "images/stills/A1.webp",
+    A2: "images/stills/A2.webp",
+    B1: "images/stills/B1.webp",
+    B2: "images/stills/B2.webp",
+    ending: "images/stills/ENDING.webp"
   },
+  endingMobileImage: "images/stills/ENDING_mobile.webp",
 
   linearVersionUrl: "",
 
@@ -37,9 +38,9 @@ const CONFIG = {
   showSkipButton: true,
 
   text: {
-    titleTop: "Branching interactive",
-    titleName: "documentary",
-    subtitle: "a story about a local drag queen",
+    titleTop: "A Story about",
+    titleName: "Pan",
+    subtitle: "Branching interactive documentary",
     start: "Raise the curtain",
     startHint: "",
     credit: "",
@@ -167,7 +168,7 @@ function titleScreen() {
   screen.classList.remove("open");
   mirror.classList.remove("playing");
   setPanel(
-    '<h1 class="title"><span class="title-top">' + esc(T.titleTop) + "</span> " +
+    '<h1 class="title"><span class="title-top">' + esc(T.titleTop) + "</span>" +
     '<span class="title-name">' + esc(T.titleName) + "</span></h1>" +
     '<div class="title-footer"><p class="label">' + esc(T.subtitle) + "</p>" +
     '<button class="cue" id="startBtn" type="button">' + esc(T.start) + "</button></div>"
@@ -185,7 +186,7 @@ let previousFrame = 0;
 let near = 0;
 let targetNear = 0;
 const frameMotion = new Map();
-const frameProperties = ["--x", "--y", "--reveal"];
+const frameProperties = ["--x", "--y", "--reveal", "--spot-x", "--spot-y"];
 
 function clearFrameMotion(card) {
   for (const property of frameProperties) card.style.removeProperty(property);
@@ -225,7 +226,8 @@ function drawPointer(time) {
     motion.y += motion.vy * dt;
     motion.reveal += (Number(active) - motion.reveal) * (1 - Math.exp(-elapsed / 105));
     const settling = Math.abs(tx - motion.x) + Math.abs(ty - motion.y) +
-      (Math.abs(motion.vx) + Math.abs(motion.vy)) / 15 + Math.abs(Number(active) - motion.reveal) > 0.13;
+      (Math.abs(motion.vx) + Math.abs(motion.vy)) / 15 > 0.13 ||
+      Math.abs(Number(active) - motion.reveal) > 0.012;
     if (!active && !settling) {
       clearFrameMotion(card);
       continue;
@@ -233,6 +235,8 @@ function drawPointer(time) {
     card.style.setProperty("--x", motion.x.toFixed(2) + "px");
     card.style.setProperty("--y", motion.y.toFixed(2) + "px");
     card.style.setProperty("--reveal", motion.reveal.toFixed(3));
+    card.style.setProperty("--spot-x", clamp(50 + motion.x, 5, 95).toFixed(2) + "%");
+    card.style.setProperty("--spot-y", clamp(50 + motion.y * (100 / 74), 5, 95).toFixed(2) + "%");
     moving ||= settling;
   }
   if (moving) queuePointerFrame();
@@ -301,11 +305,15 @@ function closeCurtainToTitle() {
 
 function stillHTML(id, name, sub, imageKey, playPrompt) {
   const img = CONFIG.images[imageKey];
+  const mobileSource = imageKey === "ending" && CONFIG.endingMobileImage
+    ? '<source media="(max-width: 620px)" srcset="' + esc(CONFIG.endingMobileImage) + '">'
+    : "";
   const overlay = playPrompt
     ? '<span class="play"><span class="disc" aria-hidden="true"></span><span class="prompt">' + esc(playPrompt) + "</span></span>"
     : "";
   const art = img
-    ? '<span class="frame-art" aria-hidden="true" style="background-image:url(\'' + esc(img) + '\')"></span>'
+    ? '<span class="frame-art" aria-hidden="true"><picture>' + mobileSource +
+      '<img class="frame-photo" src="' + esc(img) + '" alt="" draggable="false"></picture></span>'
     : '<span class="frame-art" aria-hidden="true"><span></span></span>';
   const frame = '<span class="frame' + (img ? '' : ' empty') + '">' + art + '</span>';
   const stillKey = img || playPrompt ? "" : '<span class="frame-key" aria-hidden="true">still image</span>';
