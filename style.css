@@ -48,7 +48,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .title-name {
   display: block;
   margin-left: -.075em;
-  font: 400 clamp(9rem, min(25vw, 51vh), 25rem)/.79 var(--serif);
+  font: 400 clamp(2.4rem, min(15vw, 42vh), 15rem)/.79 var(--serif);
   letter-spacing: -.097em;
 }
 .title-footer {
@@ -140,7 +140,6 @@ button.corner:is(:hover, :focus-visible) { color: var(--accent); }
 .tk-word { display: block; color: var(--accent); }
 
 @media (max-width: 620px) {
-  .title-name { font-size: clamp(8.5rem, 34vw, 12.5rem); }
   .curtain-left { width: 72%; }
   .curtain-right { width: 28%; }
   #aboutBtn { bottom: .9rem; }
